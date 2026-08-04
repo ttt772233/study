@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>学习工作台 · 尤克里里 / 电子琴 / 英语</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --surface2: #1c2c50;
+    --primary: #6c5ce7;
+    --primary2: #5a4bd1;
+    --accent-ukulele: #00b894;
+    --accent-keyboard: #0984e3;
+    --accent-english: #fd79a8;
+    --text: #f5f5f5;
+    --text-dim: #a0a0b8;
+    --success: #00b894;
+    --warning: #fdcb6e;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 16px;
+    transition: background 0.3s;
+  }
+  /* 顶部栏 */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 20px;
+    background: var(--surface);
+    border-radius: 16px;
+    margin-bottom: 16px;
+  }
+  .topbar h1 {
+    font-size: 1.4rem;
+    background: linear-gradient(135deg, var(--accent-ukulele), var(--accent-keyboard), var(--accent-english));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .topbar .date {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+  }
+  .topbar .actions { display: flex; gap: 8px; }
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 10px;
+    background: var(--primary);
+    color: var(--text);
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: transform 0.15s, background 0.2s;
+  }
+  .btn:hover { transform: translateY(-2px); background: var(--primary2); }
+  .btn.secondary { background: var(--surface2); }
+  /* 统计卡 */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 700px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    transition: transform 0.15s;
+  }
+  .stat-card:hover { transform: translateY(-3px); }
+  .stat-card .num { font-size: 1.8rem; font-weight: 800; }
+  .stat-card .label { font-size: 0.78rem; color: var(--text-dim); margin-top: 4px; }
+  /* 主内容 */
+  .main {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) { .main { grid-template-columns: 1fr; } }
+  .subject {
+    background: var(--surface);
+    border-radius: 16px;
+    overflow: hidden;
+    border-top: 4px solid;
+    display: flex;
+    flex-direction: column;
+  }
+  .subject.ukulele { border-top-color: var(--accent-ukulele); }
+  .subject.keyboard { border-top-color: var(--accent-keyboard); }
+  .subject.english { border-top-color: var(--accent-english); }
+  .subject-header {
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 1.1rem;
+    font-weight: 700;
+  }
+  .subject-body { padding: 0 20px 20px; flex: 1; }
+  /* 进度条 */
+  .progress-row { margin-bottom: 12px; }
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .progress-bar {
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.5s ease;
+  }
+  .subject.ukulele .progress-fill { background: var(--accent-ukulele); }
+  .subject.keyboard .progress-fill { background: var(--accent-keyboard); }
+  .subject.english .progress-fill { background: var(--accent-english); }
+  /* 任务清单 */
+  .task-list { list-style: none; margin: 12px 0; }
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface2);
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: background 0.2s;
+    line-height: 1.5;
+  }
+  .task-item:hover { background: #243763; }
+  .task-item.done { opacity: 0.5; text-decoration: line-through; }
+  .task-item .check {
+    width: 20px; height: 20px;
+    border-radius: 6px;
+    border: 2px solid var(--text-dim);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.7rem;
+    margin-top: 1px;
+  }
+  .task-item.done .check { background: var(--success); border-color: var(--success); color: white; }
+  .task-item .tag {
+    font-size: 0.68rem;
+    padding: 2px 8px;
+    border-radius: 8px;
+    margin-left: auto;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .subject.ukulele .task-item .tag { background: rgba(0,184,148,0.2); color: var(--accent-ukulele); }
+  .subject.keyboard .task-item .tag { background: rgba(9,132,227,0.2); color: var(--accent-keyboard); }
+  .subject.english .task-item .tag { background: rgba(253,121,168,0.2); color: var(--accent-english); }
+  /* 计时器区 */
+  .timer-section {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .timer-section h2 { font-size: 1.1rem; margin-bottom: 14px; }
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .timer-display {
+    font-size: 2.8rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    min-width: 140px;
+    text-align: center;
+    padding: 12px 24px;
+    border-radius: 14px;
+    background: var(--surface2);
+  }
+  .timer-display.running { color: var(--success); }
+  .timer-display.paused { color: var(--warning); }
+  .timer-controls { display: flex; gap: 8px; flex-wrap: wrap; }
+  .timer-controls .btn { min-width: 64px; }
+  .subject-select { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .subject-select .chip {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    background: var(--surface2);
+    transition: all 0.2s;
+    border: 2px solid transparent;
+  }
+  .subject-select .chip.active.ukulele { border-color: var(--accent-ukulele); color: var(--accent-ukulele); }
+  .subject-select .chip.active.keyboard { border-color: var(--accent-keyboard); color: var(--accent-keyboard); }
+  .subject-select .chip.active.english { border-color: var(--accent-english); color: var(--accent-english); }
+  /* 学习计划 */
+  .plan-section {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .plan-section h2 { font-size: 1.1rem; margin-bottom: 14px; }
+  .plan-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+  .plan-tab {
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    cursor: pointer;
+    background: var(--surface2);
+    transition: all 0.2s;
+  }
+  .plan-tab.active.ukulele { background: var(--accent-ukulele); color: white; }
+  .plan-tab.active.keyboard { background: var(--accent-keyboard); color: white; }
+  .plan-tab.active.english { background: var(--accent-english); color: white; }
+  .plan-content {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.85rem;
+    line-height: 1.8;
+  }
+  .plan-content h4 { margin-bottom: 6px; font-size: 0.9rem; }
+  .plan-content ul { padding-left: 18px; color: var(--text-dim); }
+  /* 资源区 */
+  .resource-section {
+    background: var(--surface);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .resource-section h2 { font-size: 1.1rem; margin-bottom: 14px; }
+  .resource-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+  @media (max-width: 700px) { .resource-grid { grid-template-columns: 1fr; } }
+  .resource-card {
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 14px;
+    font-size: 0.82rem;
+  }
+  .resource-card h4 { margin-bottom: 8px; font-size: 0.9rem; }
+  .resource-card a { color: #74b9ff; text-decoration: none; display: block; margin-top: 4px; }
+  .resource-card a:hover { text-decoration: underline; }
+  /* 添加任务输入 */
+  .add-task {
+    display: flex;
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .add-task input {
+    flex: 1;
+    padding: 8px 12px;
+    border: 1px solid var(--surface2);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text);
+    font-size: 0.82rem;
+  }
+  .add-task input:focus { outline: 1px solid var(--primary); }
+  .add-task .btn { padding: 8px 12px; font-size: 0.8rem; }
+  footer { text-align: center; color: var(--text-dim); font-size: 0.75rem; padding: 12px; }
+  .emoji { font-size: 1.2rem; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <h1>🎵 学习工作台</h1>
+  <div class="date" id="dateStr"></div>
+  <div class="actions">
+    <button class="btn secondary" onclick="resetData()">重置数据</button>
+    <button class="btn secondary" id="themeBtn" onclick="toggleTheme()">🌙 夜间</button>
+  </div>
+</div>
+
+<!-- 统计卡 -->
+<div class="stats">
+  <div class="stat-card"><div class="num" id="totalMinutes">0</div><div class="label">今日总时长(分钟)</div></div>
+  <div class="stat-card"><div class="num" id="totalTasks">0</div><div class="label">今日完成任务</div></div>
+  <div class="stat-card"><div class="num" id="streak">1</div><div class="label">连续学习天数</div></div>
+  <div class="stat-card"><div class="num" id="weekHours">0</div><div class="label">本周累计(小时)</div></div>
+</div>
+
+<!-- 三科目卡 -->
+<div class="main" id="mainArea"></div>
+
+<!-- 计时器 -->
+<div class="timer-section">
+  <h2>⏱️ 练习计时器</h2>
+  <div class="timer-wrap">
+    <div class="timer-display" id="timerDisplay">25:00</div>
+    <div class="timer-controls">
+      <button class="btn" onclick="toggleTimer()">开始</button>
+      <button class="btn secondary" onclick="resetTimer()">重置</button>
+      <button class="btn secondary" onclick="logTime()">记录时长</button>
+    </div>
+  </div>
+  <div class="subject-select" id="timerSubject">
+    <span class="chip ukulele active" data-sub="ukulele" onclick="selectTimerSubject('ukulele')">🎸 尤克里里</span>
+    <span class="chip keyboard" data-sub="keyboard" onclick="selectTimerSubject('keyboard')">🎹 电子琴</span>
+    <span class="chip english" data-sub="english" onclick="selectTimerSubject('english')">📖 英语</span>
+  </div>
+</div>
+
+<!-- 学习计划 -->
+<div class="plan-section">
+  <h2>📅 学习计划</h2>
+  <div class="plan-tabs" id="planTabs">
+    <span class="plan-tab ukulele active" data-sub="ukulele" onclick="switchPlan('ukulele')">🎸 尤克里里</span>
+    <span class="plan-tab keyboard" data-sub="keyboard" onclick="switchPlan('keyboard')">🎹 电子琴</span>
+    <span class="plan-tab english" data-sub="english" onclick="switchPlan('english')">📖 英语</span>
+  </div>
+  <div class="plan-content" id="planContent"></div>
+</div>
+
+<!-- 资源 -->
+<div class="resource-section">
+  <h2>📚 推荐学习资源</h2>
+  <div class="resource-grid" id="resourceGrid"></div>
+</div>
+
+<footer>数据存储于本地浏览器 · 每日坚持，聚沙成塔 · Made with ❤️ by WorkBuddy</footer>
+
+<script>
+/* ============ 数据 ============ */
+const SUBJECTS = {
+  ukulele: { name:'尤克里里', emoji:'🎸', color:'#00b894', progress: 0,
+    tasks:[
+      {text:'调音：使用调音器调准 GCEA 四根弦', tag:'10min', done:false},
+      {text:'基础和弦练习：C / Am / F / G 切换', tag:'15min', done:false},
+      {text:'右手指法：下扫 + 上扫 + 切音', tag:'15min', done:false},
+      {text:'练习曲目：《小星星》完整弹唱', tag:'20min', done:false}
+    ]},
+  keyboard: { name:'电子琴', emoji:'🎹', color:'#0984e3', progress: 0,
+    tasks:[
+      {text:'手指热身：C 大调音阶上下行 5 次', tag:'10min', done:false},
+      {text:'和弦练习：C / F / G 大三和弦原位', tag:'15min', done:false},
+      {text:'节奏训练：4/4 拍 八分音符打拍', tag:'10min', done:false},
+      {text:'练习曲目：《欢乐颂》右手旋律', tag:'20min', done:false}
+    ]},
+  english: { name:'英语', emoji:'📖', color:'#fd79a8', progress: 0,
+    tasks:[
+      {text:'单词背诵：新词 20 个 + 复习 10 个', tag:'20min', done:false},
+      {text:'听力训练：精听一段 3 分钟音频', tag:'15min', done:false},
+      {text:'口语跟读：影子跟读一篇短文', tag:'15min', done:false},
+      {text:'阅读理解：完成 1 篇短文 + 答题', tag:'20min', done:false}
+    ]}
+};
+
+const PLANS = {
+  ukulele: {
+    title:'第一阶段 · 入门到弹唱 (8周)',
+    items:[
+      '第1-2周：认识尤克里里结构、调音、右手拨弦与扫弦',
+      '第3-4周：C / Am / F / G 四个基础和弦，流畅切换',
+      '第5-6周：常用节奏型(下下上上下上)，加入简单弹唱',
+      '第7-8周：完整弹唱 3 首歌曲，尝试切音技巧',
+      '目标：能独立弹唱 5 首以上歌曲'
+    ]},
+  keyboard: {
+    title:'第一阶段 · 键盘基础 (8周)',
+    items:[
+      '第1-2周：认识键盘、指法编号、C 大调音阶',
+      '第3-4周：单手旋律练习，熟悉 C / F / G 和弦',
+      '第5-6周：左手和弦 + 右手旋律配合',
+      '第7-8周：完整演奏 2-3 首简单乐曲',
+      '目标：掌握 C / G / F 大调，能双手配合演奏'
+    ]},
+  english: {
+    title:'第一阶段 · 综合提升 (8周)',
+    items:[
+      '第1-2周：建立每日词汇积累习惯(20词/天)',
+      '第3-4周：每日精听 + 影子跟读，提升语感',
+      '第5-6周：短文阅读理解 + 简单写作练习',
+      '第7-8周：尝试口语复述、主题表达',
+      '目标：词汇量+800，能进行日常话题交流'
+    ]}
+};
+
+const RESOURCES = {
+  ukulele: [
+    {title:'尤克里里调音', desc:'在线调音器，支持麦克风调音', url:'https://ukuleletuner.com/'},
+    {title:'Ukulele Underground', desc:'免费教学视频社区', url:'https://ukuleleunderground.com/'},
+    {title:'和弦查询', desc:'查任意和弦按法', url:'https://ukulelechords.com/'}
+  ],
+  keyboard: [
+    {title:'Piano Nanny', desc:'系统化免费钢琴课程', url:'https://pianonanny.com/'},
+    {title:'Simply Piano', desc:'App 辅助练习(付费)', url:'https://www.joytunes.com/simply-piano'},
+    {title:'Musictheory.net', desc:'乐理知识 + 视奏训练', url:'https://www.musictheory.net/'}
+  ],
+  english: [
+    {title:'BBC Learning English', desc:'BBC 官方英语学习', url:'https://www.bbc.co.uk/learningenglish'},
+    {title:'YouGlish', desc:'搜单词在真实视频中的发音', url:'https://youglish.com/'},
+    {title:'British Council', desc:'系统化听力阅读练习', url:'https://learnenglish.britishcouncil.org/'}
+  ]
+};
+
+/* ============ 状态 ============ */
+let data = JSON.parse(localStorage.getItem('study_dashboard') || 'null');
+if (!data) {
+  data = { date: todayStr(), minutes:{ukulele:0,keyboard:0,english:0},
+    tasks: JSON.parse(JSON.stringify(SUBJECTS)),
+    streak: 1, history: [] };
+  save();
+}
+// 跨日重置
+if (data.date !== todayStr()) {
+  const yesterday = new Date(data.date);
+  const today = new Date(todayStr());
+  const diff = Math.round((today - yesterday) / 86400000);
+  data.streak = (diff === 1) ? data.streak + 1 : 1;
+  data.date = todayStr();
+  data.minutes = {ukulele:0,keyboard:0,english:0};
+  // 重置每日任务
+  for (let k in SUBJECTS) {
+    data.tasks[k].tasks.forEach(t => t.done = false);
+    data.tasks[k].progress = 0;
+  }
+  save();
+}
+
+function todayStr() { return new Date().toISOString().slice(0,10); }
+function save() { localStorage.setItem('study_dashboard', JSON.stringify(data)); }
+
+/* ============ 渲染 ============ */
+function renderStats() {
+  const total = Object.values(data.minutes).reduce((a,b)=>a+b,0);
+  document.getElementById('totalMinutes').textContent = total;
+  const doneTasks = Object.values(data.tasks).flatMap(s=>s.tasks).filter(t=>t.done).length;
+  const allTasks = Object.values(data.tasks).flatMap(s=>s.tasks).length;
+  document.getElementById('totalTasks').textContent = `${doneTasks}/${allTasks}`;
+  document.getElementById('streak').textContent = data.streak;
+  const weekHours = (data.history || []).reduce((a,b)=>a+b.minutes,0);
+  document.getElementById('weekHours').textContent = (weekHours/60).toFixed(1);
+}
+
+function renderMain() {
+  const html = Object.entries(data.tasks).map(([key, sub]) => {
+    const doneCount = sub.tasks.filter(t=>t.done).length;
+    const pct = Math.round(doneCount/sub.tasks.length*100);
+    data.tasks[key].progress = pct;
+    const tasksHtml = sub.tasks.map((t,i) =>
+      `<li class="task-item ${t.done?'done':''}" onclick="toggleTask('${key}',${i})">
+        <div class="check">${t.done?'✓':''}</div>
+        <div>${t.text}</div>
+        <div class="tag">${t.tag}</div>
+      </li>`).join('');
+    return `
+    <div class="subject ${key}">
+      <div class="subject-header"><span class="emoji">${SUBJECTS[key].emoji}</span>${sub.name||SUBJECTS[key].name}</div>
+      <div class="subject-body">
+        <div class="progress-row">
+          <div class="progress-label"><span>今日进度</span><span>${pct}%</span></div>
+          <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-label"><span>今日时长</span><span>${data.minutes[key]} 分钟</span></div>
+        </div>
+        <ul class="task-list">${tasksHtml}</ul>
+        <div class="add-task">
+          <input type="text" placeholder="添加自定义任务..." id="input-${key}" onkeydown="if(event.key==='Enter')addTask('${key}')">
+          <button class="btn" onclick="addTask('${key}')">+</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  document.getElementById('mainArea').innerHTML = html;
+}
+
+function toggleTask(key, idx) {
+  data.tasks[key].tasks[idx].done = !data.tasks[key].tasks[idx].done;
+  save(); renderStats(); renderMain();
+}
+
+function addTask(key) {
+  const inp = document.getElementById('input-'+key);
+  const v = inp.value.trim();
+  if (!v) return;
+  data.tasks[key].tasks.push({text:v, tag:'自定', done:false});
+  inp.value = '';
+  save(); renderMain();
+}
+
+/* ============ 计时器 ============ */
+let timerInterval = null;
+let timerSecs = 25*60;
+let timerRunning = false;
+let timerSubject = 'ukulele';
+
+function updateTimerDisplay() {
+  const m = String(Math.floor(timerSecs/60)).padStart(2,'0');
+  const s = String(timerSecs%60).padStart(2,'0');
+  document.getElementById('timerDisplay').textContent = `${m}:${s}`;
+}
+function toggleTimer() {
+  const btn = event.target;
+  const disp = document.getElementById('timerDisplay');
+  if (timerRunning) {
+    clearInterval(timerInterval);
+    timerRunning = false;
+    disp.className = 'timer-display paused';
+    btn.textContent = '继续';
+  } else {
+    timerInterval = setInterval(()=>{
+      timerSecs--;
+      updateTimerDisplay();
+      if (timerSecs <= 0) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        disp.className = 'timer-display';
+        btn.textContent = '开始';
+        alert('⏰ 计时结束！');
+        logTime();
+      }
+    },1000);
+    timerRunning = true;
+    disp.className = 'timer-display running';
+    btn.textContent = '暂停';
+  }
+}
+function resetTimer() {
+  clearInterval(timerInterval);
+  timerRunning = false;
+  timerSecs = 25*60;
+  updateTimerDisplay();
+  document.getElementById('timerDisplay').className = 'timer-display';
+  document.querySelector('.timer-controls .btn').textContent = '开始';
+}
+function logTime() {
+  const used = 25*60 - timerSecs;
+  const minutes = Math.round(used/60);
+  if (minutes > 0) {
+    data.minutes[timerSubject] += minutes;
+    data.history.push({date: todayStr(), subject: timerSubject, minutes});
+    data.history = data.history.filter(h => {
+      const d = new Date(h.date);
+      const now = new Date(todayStr());
+      return (now - d) / 86400000 <= 7;
+    });
+    save(); renderStats(); renderMain();
+  }
+}
+function selectTimerSubject(sub) {
+  timerSubject = sub;
+  document.querySelectorAll('#timerSubject .chip').forEach(c=>c.classList.remove('active'));
+  document.querySelector(`#timerSubject .chip.${sub}`).classList.add('active');
+}
+
+/* ============ 学习计划 ============ */
+let currentPlan = 'ukulele';
+function switchPlan(sub) {
+  currentPlan = sub;
+  document.querySelectorAll('.plan-tab').forEach(t=>t.classList.remove('active'));
+  document.querySelector(`.plan-tab[data-sub="${sub}"]`).classList.add('active');
+  const plan = PLANS[sub];
+  document.getElementById('planContent').innerHTML = `
+    <h4>${plan.title}</h4>
+    <ul>${plan.items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+}
+
+/* ============ 资源 ============ */
+function renderResources() {
+  const html = Object.entries(RESOURCES).map(([key, items]) => {
+    const links = items.map(r=>
+      `<a href="${r.url}" target="_blank" rel="noopener">🔗 ${r.title}</a>
+       <div style="color:var(--text-dim);font-size:0.78rem;margin-bottom:4px">${r.desc}</div>`).join('');
+    const name = SUBJECTS[key].name;
+    return `<div class="resource-card"><h4>${SUBJECTS[key].emoji} ${name}</h4>${links}</div>`;
+  }).join('');
+  document.getElementById('resourceGrid').innerHTML = html;
+}
+
+/* ============ 工具 ============ */
+function resetData() {
+  if (!confirm('确定要重置所有学习数据吗？此操作不可恢复。')) return;
+  localStorage.removeItem('study_dashboard');
+  location.reload();
+}
+function toggleTheme() {
+  document.body.classList.toggle('light');
+  const isLight = document.body.classList.contains('light');
+  if (isLight) {
+    document.body.style.background = '#f0f0f5';
+    document.querySelectorAll('.stat-card, .subject, .timer-section, .plan-section, .resource-section, .topbar')
+      .forEach(el => el.style.background = '#ffffff');
+    document.querySelectorAll('.resource-card, .task-item, .plan-content, .timer-display')
+      .forEach(el => el.style.background = '#f5f5fa');
+    document.getElementById('themeBtn').textContent = '☀️ 白天';
+  } else {
+    document.body.style.background = '';
+    document.querySelectorAll('.stat-card, .subject, .timer-section, .plan-section, .resource-section, .topbar')
+      .forEach(el => el.style.background = '');
+    document.querySelectorAll('.resource-card, .task-item, .plan-content, .timer-display')
+      .forEach(el => el.style.background = '');
+    document.getElementById('themeBtn').textContent = '🌙 夜间';
+  }
+}
+
+/* 日期显示 */
+const today = new Date();
+const weekdays = ['日','一','二','三','四','五','六'];
+document.getElementById('dateStr').textContent =
+  `${today.getFullYear()}年${today.getMonth()+1}月${today.getDate()}日 · 星期${weekdays[today.getDay()]}`;
+
+/* 初始化 */
+renderStats();
+renderMain();
+updateTimerDisplay();
+switchPlan('ukulele');
+renderResources();
+</script>
+</body>
+</html>
